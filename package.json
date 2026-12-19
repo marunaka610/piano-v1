@@ -1,0 +1,11 @@
+{
+  "name": "piano-v1",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Web Audio piano (no backend) for GitHub Pages",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node serve.mjs"
+  }
+}
