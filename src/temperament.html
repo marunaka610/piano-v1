@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#14110f">
+  <title>音律の聞き比べ</title>
+  <link rel="stylesheet" href="temperament.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>音律の聞き比べ</h1>
+      <nav class="nav">
+        <a class="sub" href="./">Piano</a>
+        <a class="sub" href="../chord-timeline/">Chord Timeline</a>
+      </nav>
+    </header>
+    <p class="lead">同じ和音を<b>平均律・純正律・ピタゴラス音律</b>で鳴らし比べます。伸ばした音の「ワウワウ」という揺れ（うなり）に注目してください。</p>
+
+    <section class="panel" aria-label="設定">
+      <label class="ctl">
+        <span class="label">主音</span>
+        <select id="tonic"></select>
+      </label>
+      <div class="ctl">
+        <span class="label">基準音</span>
+        <div class="stepper">
+          <button id="refDown" aria-label="基準音を1Hz下げる">−</button>
+          <input id="ref" type="range" min="422" max="462" step="1" value="442" aria-label="A4の周波数">
+          <button id="refUp" aria-label="基準音を1Hz上げる">＋</button>
+        </div>
+        <output id="refVal" class="mono">A4 = 442 Hz</output>
+      </div>
+      <label class="ctl">
+        <span class="label">音色</span>
+        <select id="timbre">
+          <option value="organ" selected>オルガン</option>
+          <option value="reed">リード(倍音多め)</option>
+          <option value="piano">ピアノ</option>
+          <option value="sine">サイン波</option>
+        </select>
+      </label>
+      <label class="ctl">
+        <span class="label">長さ</span>
+        <select id="dur">
+          <option value="1.5">1.5秒</option>
+          <option value="2.5" selected>2.5秒</option>
+          <option value="4">4秒</option>
+        </select>
+      </label>
+    </section>
+
+    <section class="panel col" aria-label="聞く対象">
+      <div class="tabs" role="tablist">
+        <button class="tab on" data-tab="chord" role="tab">和音</button>
+        <button class="tab" data-tab="interval" role="tab">音程</button>
+        <button class="tab" data-tab="prog" role="tab">進行</button>
+      </div>
+      <div id="tab-chord" class="choices">
+        <div class="chips" id="chordChips"></div>
+        <label class="ctl toggle"><input id="seventh" type="checkbox"><span class="label">7thにする</span></label>
+      </div>
+      <div id="tab-interval" class="choices" hidden>
+        <div class="chips" id="intervalChips"></div>
+        <span class="label small">主音から上の音程</span>
+      </div>
+      <div id="tab-prog" class="choices" hidden>
+        <div class="chips" id="progChips"></div>
+        <span class="label small">純正律は主音に合わせてあるため、ii や V7 などで濁りが出ます</span>
+      </div>
+    </section>
+
+    <section class="cards" aria-label="音律">
+      <button class="card" data-t="equal">
+        <span class="t-name">平均律</span>
+        <span class="t-desc">オクターブを12等分。どの調でも同じ響きだが、3度は少し広くうなる</span>
+        <span class="t-play">▶</span>
+      </button>
+      <button class="card" data-t="just">
+        <span class="t-name">純正律</span>
+        <span class="t-desc">5度=3:2、長3度=5:4の整数比。主要三和音はうなりがなく澄む</span>
+        <span class="t-play">▶</span>
+      </button>
+      <button class="card" data-t="pythagorean">
+        <span class="t-name">ピタゴラス音律</span>
+        <span class="t-desc">純正な5度(3:2)の積み重ね。5度は澄むが、長3度は81:64と広い</span>
+        <span class="t-play">▶</span>
+      </button>
+    </section>
+
+    <div class="seqbar">
+      <button id="seq" class="seq">▶ 3つを順番に聞く</button>
+      <span class="label small">平均律 → 純正律 → ピタゴラス</span>
+      <label class="ctl toggle"><input id="seqLoop" type="checkbox"><span class="label">くり返す</span></label>
+    </div>
+
+    <section class="panel col" aria-label="数値">
+      <h2 id="targetName">I 和音</h2>
+      <div class="table-wrap"><table id="freqTable"></table></div>
+      <div class="table-wrap"><table id="beatTable"></table></div>
+      <p class="label small">うなり＝重なる倍音どうしの周波数差（回/秒）。0 に近いほど澄んだ響きです。</p>
+    </section>
+
+    <section class="panel col" aria-label="平均律とのずれ">
+      <h2>平均律からのずれ（セント）</h2>
+      <div class="legend">
+        <span><i class="dot equal"></i>平均律</span>
+        <span><i class="dot just"></i>純正律</span>
+        <span><i class="dot pythagorean"></i>ピタゴラス</span>
+      </div>
+      <svg id="chart" viewBox="0 0 640 240" role="img" aria-label="12音それぞれの平均律からのずれ"></svg>
+      <p class="label small">1セント＝半音の1/100。A4は基準音どおりなので、どの音律でもずれは0です。</p>
+    </section>
+  </main>
+  <script src="temperament.js"></script>
+</body>
+</html>

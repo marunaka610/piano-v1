@@ -42,10 +42,11 @@ main {
 }
 
 header { position: relative; }
-.sub {
-  position: absolute; top: 12px; right: 0;
-  color: var(--muted); text-decoration: none; font-size: 0.9rem;
+.nav {
+  position: absolute; top: 8px; right: 0;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
 }
+.sub { color: var(--muted); text-decoration: none; font-size: 0.9rem; white-space: nowrap; }
 .sub:hover { color: var(--accent); }
 
 header h1 {
