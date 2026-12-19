@@ -37,6 +37,28 @@
         <span class="label">音量</span>
         <input id="vol" type="range" min="0" max="1" step="0.01" value="0.7">
       </label>
+      <div class="ctl tuning">
+        <span class="label">基準音</span>
+        <div class="stepper">
+          <button id="refDown" aria-label="基準音を1Hz下げる">−</button>
+          <input id="ref" type="range" min="422" max="462" step="1" value="442" aria-label="A4の周波数">
+          <button id="refUp" aria-label="基準音を1Hz上げる">＋</button>
+        </div>
+        <output id="refVal" class="hz">A4 = 442 Hz</output>
+        <button id="refReset" class="chip" title="442Hzに戻す">442</button>
+      </div>
+      <label class="ctl">
+        <span class="label">音律</span>
+        <select id="temperament">
+          <option value="equal" selected>平均律</option>
+          <option value="just">純正律</option>
+          <option value="pythagorean">ピタゴラス音律</option>
+        </select>
+      </label>
+      <label class="ctl" id="tonicCtl" hidden>
+        <span class="label">主音</span>
+        <select id="tonic"></select>
+      </label>
       <label class="ctl toggle">
         <input id="sustain" type="checkbox">
         <span class="label">サステイン <kbd>Space</kbd></span>

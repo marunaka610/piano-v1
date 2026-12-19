@@ -25,6 +25,18 @@
     wave: 'piano',
     volume: 0.7,
     sustain: false,
+    ref: 442,            // A4 の周波数 (Hz)
+    temperament: 'equal',
+    tonic: 0,            // 純正律・ピタゴラス音律の主音 (0=C)
+  };
+
+  // 主音からの各半音の周波数比
+  const RATIOS = {
+    equal: Array.from({ length: 12 }, (_, i) => Math.pow(2, i / 12)),
+    // 5リミット純正律
+    just: [1, 16 / 15, 9 / 8, 6 / 5, 5 / 4, 4 / 3, 45 / 32, 3 / 2, 8 / 5, 5 / 3, 9 / 5, 15 / 8],
+    // ピタゴラス音律 (完全5度の積み重ね、増4度 729/512)
+    pythagorean: [1, 256 / 243, 9 / 8, 32 / 27, 81 / 64, 4 / 3, 729 / 512, 3 / 2, 128 / 81, 27 / 16, 16 / 9, 243 / 128],
   };
 
   // ---------- Audio ----------
@@ -46,7 +58,19 @@
     if (ctx.state === 'suspended') ctx.resume();
   }
 
-  const freqOf = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
+  // A4 が常に基準周波数になるように、主音の周波数を逆算して各音を求める
+  function freqOf(midi) {
+    const r = RATIOS[state.temperament];
+    const toA = (9 - state.tonic + 12) % 12;          // 主音から A までの半音数
+    const tonicMidi = 69 - toA;                        // A4 以下で最も近い主音
+    const tonicFreq = state.ref / r[toA];
+    const d = midi - tonicMidi;
+    const oct = Math.floor(d / 12);
+    return tonicFreq * r[d - oct * 12] * Math.pow(2, oct);
+  }
+
+  // 同じ基準音の平均律からのずれ (セント)
+  const centsOf = (midi) => 1200 * Math.log2(freqOf(midi) / (state.ref * Math.pow(2, (midi - 69) / 12)));
 
   function partials(wave) {
     switch (wave) {
@@ -75,6 +99,7 @@
       g.gain.value = amp;
       o.connect(g).connect(env);
       o.start(t);
+      o.mul = mul;
       return o;
     });
 
@@ -102,6 +127,16 @@
     v.env.gain.setValueAtTime(v.env.gain.value, t);
     v.env.gain.setTargetAtTime(0, t, rel);
     v.oscs.forEach((o) => o.stop(t + rel * 8));
+  }
+
+  // 鳴っている音を新しいチューニングに追従させる
+  function retune() {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    voices.forEach((v, midi) => {
+      const f = freqOf(midi);
+      v.oscs.forEach((o) => o.frequency.setTargetAtTime(f * o.mul, t, 0.01));
+    });
   }
 
   function release(midi) {
@@ -157,9 +192,19 @@
       startVoice(midi);
       keyEls[i] && keyEls[i].classList.add('down');
       const pc = midi % 12;
-      $('now').textContent = `${NOTE_NAMES[pc]}${Math.floor(midi / 12) - 1}  ${JP_NAMES[pc]}`;
+      showNote(midi);
     }
     return midi;
+  }
+
+  let lastMidi = null;
+  function showNote(midi) {
+    lastMidi = midi;
+    const pc = midi % 12;
+    const c = centsOf(midi);
+    const cents = Math.abs(c) < 0.05 ? '±0' : (c > 0 ? '+' : '−') + Math.abs(c).toFixed(1);
+    $('now').innerHTML = `${NOTE_NAMES[pc]}${Math.floor(midi / 12) - 1}  ${JP_NAMES[pc]}` +
+      `<small>${freqOf(midi).toFixed(2)} Hz ・ 平均律比 ${cents} セント</small>`;
   }
 
   function unpress(midi) {
@@ -256,6 +301,27 @@
     state.volume = Number(e.target.value);
     if (master) master.gain.setTargetAtTime(state.volume, ctx.currentTime, 0.02);
   });
+  // ---------- Tuning ----------
+  function setRef(hz) {
+    state.ref = Math.min(462, Math.max(422, Math.round(hz)));
+    $('ref').value = state.ref;
+    $('refVal').textContent = `A4 = ${state.ref} Hz`;
+    onTuningChange();
+  }
+  function onTuningChange() {
+    $('tonicCtl').hidden = state.temperament === 'equal';
+    retune();
+    if (lastMidi !== null) showNote(lastMidi);
+  }
+  const tonicSel = $('tonic');
+  NOTE_NAMES.forEach((n, i) => tonicSel.add(new Option(`${n} (${JP_NAMES[i]})`, i)));
+  $('ref').addEventListener('input', (e) => setRef(Number(e.target.value)));
+  $('refDown').addEventListener('click', () => setRef(state.ref - 1));
+  $('refUp').addEventListener('click', () => setRef(state.ref + 1));
+  $('refReset').addEventListener('click', () => setRef(442));
+  $('temperament').addEventListener('change', (e) => { state.temperament = e.target.value; e.target.blur(); onTuningChange(); });
+  tonicSel.addEventListener('change', (e) => { state.tonic = Number(e.target.value); e.target.blur(); onTuningChange(); });
+
   $('sustain').addEventListener('change', (e) => setSustain(e.target.checked));
   $('labels').addEventListener('change', (e) => kb.classList.toggle('no-labels', !e.target.checked));
 
@@ -264,6 +330,10 @@
     shiftOctave(0, true);
     build();
   });
+
+  // ダブルクリック/ダブルタップ・ピンチでの拡大や選択を防ぐ
+  document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+  document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
 
   build();
 })();
