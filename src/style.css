@@ -41,6 +41,13 @@ main {
   gap: 20px;
 }
 
+header { position: relative; }
+.sub {
+  position: absolute; top: 12px; right: 0;
+  color: var(--muted); text-decoration: none; font-size: 0.9rem;
+}
+.sub:hover { color: var(--accent); }
+
 header h1 {
   margin: 0;
   font-family: Georgia, "Times New Roman", serif;
